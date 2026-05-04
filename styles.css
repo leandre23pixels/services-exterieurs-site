@@ -754,6 +754,29 @@ p {
   gap: 12px;
 }
 
+.list-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+
+.list-tools .field {
+  margin-bottom: 0;
+}
+
+.list-count {
+  min-height: 44px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .selected-slot {
   display: grid;
   gap: 4px;
@@ -1170,8 +1193,14 @@ p {
   .process-strip,
   .two-columns,
   .filters-row,
+  .list-tools,
   .login-row {
     grid-template-columns: 1fr;
+  }
+
+  .list-count {
+    min-height: auto;
+    justify-content: flex-start;
   }
 
   .planner-toolbar,

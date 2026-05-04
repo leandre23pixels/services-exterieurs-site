@@ -204,6 +204,8 @@ const elements = {
   adminMessageTitle: $("#adminMessageTitle"),
   adminMessageText: $("#adminMessageText"),
   adminMessageStatus: $("#adminMessageStatus"),
+  adminUserSearch: $("#adminUserSearch"),
+  adminUsersCount: $("#adminUsersCount"),
   adminUsersList: $("#adminUsersList"),
   adminInboxList: $("#adminInboxList"),
   reviewForm: $("#reviewForm"),
@@ -310,6 +312,7 @@ function bindEvents() {
   elements.siteSettingsForm?.addEventListener("submit", handleSiteSettingsSubmit);
   elements.announcementForm?.addEventListener("submit", handleAnnouncementSubmit);
   elements.adminMessageForm?.addEventListener("submit", handleAdminMessageSubmit);
+  elements.adminUserSearch?.addEventListener("input", renderAdminUsersList);
   elements.reviewForm?.addEventListener("submit", handleReviewSubmit);
 }
 
@@ -1203,12 +1206,29 @@ function renderAdminUsersList() {
 
   if (!state.users.length) {
     elements.adminUsersList.innerHTML = `<p class="empty-state">Aucun compte client cree pour le moment.</p>`;
+    if (elements.adminUsersCount) elements.adminUsersCount.textContent = "0 compte";
     return;
   }
 
-  elements.adminUsersList.innerHTML = state.users
+  const query = normalizeSearch(elements.adminUserSearch?.value || "");
+  const users = state.users
     .slice()
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    .filter((user) => userMatchesAdminSearch(user, query));
+
+  if (elements.adminUsersCount) {
+    const total = state.users.length;
+    elements.adminUsersCount.textContent = query
+      ? `${users.length} resultat${users.length > 1 ? "s" : ""} sur ${total}`
+      : `${total} compte${total > 1 ? "s" : ""}`;
+  }
+
+  if (!users.length) {
+    elements.adminUsersList.innerHTML = `<p class="empty-state">Aucun compte ne correspond a cette recherche.</p>`;
+    return;
+  }
+
+  elements.adminUsersList.innerHTML = users
     .map((user) => {
       const bookingCount = state.bookings.filter((booking) => booking.userId === user.id).length;
       const confirmedCount = state.bookings.filter((booking) => (
@@ -1246,6 +1266,20 @@ function renderAdminUsersList() {
       setMessage(elements.adminMessageStatus, "Client selectionne.");
     });
   });
+}
+
+function userMatchesAdminSearch(user, query) {
+  if (!query) return true;
+
+  const searchable = [
+    user.name,
+    user.email,
+    user.phone,
+    user.address,
+    formatDateLong(toDateInput(new Date(user.createdAt || Date.now()))),
+  ].map(normalizeSearch).join(" ");
+
+  return searchable.includes(query);
 }
 
 function renderAdminInbox() {
@@ -2526,6 +2560,14 @@ function upsertStateUser(user) {
 
 function normalizeEmail(email) {
   return String(email).trim().toLowerCase();
+}
+
+function normalizeSearch(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
 }
 
 function getReservableServices() {
