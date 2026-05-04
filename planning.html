@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Exterieurs - Planning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="planning">
+    <header class="site-header">
+      <a class="brand-link" href="index.html" aria-label="Accueil">
+        <span class="brand-mark">SE</span>
+        <span data-site-name>Services Exterieurs</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <a href="services.html">Services</a>
+        <a class="is-active" href="planning.html">Planning</a>
+        <a href="account.html">Compte</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-intro planning-intro">
+        <div>
+          <p class="eyebrow">Planning</p>
+          <h1 id="planningTitle">Reservation par jour</h1>
+          <p id="planningSubtitle">Choisis un service, puis un creneau libre dans la semaine.</p>
+        </div>
+      </section>
+
+      <section class="site-announcements" id="publicAnnouncements"></section>
+
+      <section class="planner-layout">
+        <div class="planner-main">
+          <div class="planner-toolbar">
+            <div>
+              <p class="kicker">Semaine</p>
+              <h2 id="weekLabel">Planning</h2>
+            </div>
+            <div class="toolbar-actions">
+              <button class="icon-button" type="button" id="previousWeek" aria-label="Semaine precedente">‹</button>
+              <button class="ghost-button" type="button" id="currentWeek">Aujourd'hui</button>
+              <button class="icon-button" type="button" id="nextWeek" aria-label="Semaine suivante">›</button>
+            </div>
+          </div>
+
+          <label class="field service-picker">
+            <span>Prestation</span>
+            <select id="serviceSelect" required></select>
+          </label>
+
+          <div class="week-board" id="weekBoard"></div>
+        </div>
+
+        <aside class="booking-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Reservation</p>
+              <h2>Vos informations</h2>
+            </div>
+          </div>
+
+          <div class="account-status" id="bookingAccountStatus"></div>
+
+          <div class="selected-slot" id="selectedSlotCard">
+            <strong>Aucun creneau choisi</strong>
+            <span>Selectionne un horaire dans le planning.</span>
+          </div>
+
+          <form id="bookingForm" class="booking-form">
+            <label class="field">
+              <span>Message pour la reservation</span>
+              <textarea id="customerNote" rows="3"></textarea>
+            </label>
+            <button class="primary-button" type="submit">Reserver</button>
+            <p class="form-message" id="bookingMessage" role="status"></p>
+          </form>
+        </aside>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

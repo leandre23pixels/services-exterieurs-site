@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Exterieurs - Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="admin">
+    <header class="site-header">
+      <a class="brand-link" href="index.html" aria-label="Accueil">
+        <span class="brand-mark">SE</span>
+        <span data-site-name>Services Exterieurs</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <a href="services.html">Services</a>
+        <a href="planning.html">Planning</a>
+        <a href="account.html">Compte</a>
+        <a class="is-active" href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-intro admin-intro">
+        <div>
+          <p class="eyebrow">Admin</p>
+          <h1>Modifier tout le planning</h1>
+          <p>Horaires, absences, prestations et reservations sont regroupes ici.</p>
+        </div>
+      </section>
+
+      <section class="admin-login panel" id="adminLogin">
+        <div>
+          <p class="kicker">Compte admin</p>
+          <h2>Connexion</h2>
+        </div>
+        <form id="loginForm" class="login-row">
+          <label class="field">
+            <span>Mot de passe</span>
+            <input id="adminPassword" type="password" required />
+          </label>
+          <button class="primary-button" type="submit">Entrer</button>
+        </form>
+        <p class="form-message" id="loginMessage" role="status"></p>
+      </section>
+
+      <section class="admin-dashboard" id="adminDashboard" hidden>
+        <div class="dashboard-grid">
+          <section class="panel reservations-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Parametres</p>
+                <h2>Titres du site</h2>
+              </div>
+            </div>
+            <form id="siteSettingsForm">
+              <div class="two-columns">
+                <label class="field">
+                  <span>Nom du site</span>
+                  <input id="siteNameSetting" type="text" required />
+                </label>
+                <label class="switch-field settings-switch">
+                  <input id="autoTitlesSetting" type="checkbox" />
+                  Titres automatiques selon le materiel disponible
+                </label>
+              </div>
+              <div class="two-columns">
+                <label class="field">
+                  <span>Titre accueil si manuel</span>
+                  <input id="homeTitleSetting" type="text" />
+                </label>
+                <label class="field">
+                  <span>Ligne materiel si manuel</span>
+                  <input id="homeEyebrowSetting" type="text" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Texte accueil</span>
+                <input id="homeSubtitleSetting" type="text" />
+              </label>
+              <div class="two-columns">
+                <label class="field">
+                  <span>Titre page services si manuel</span>
+                  <input id="servicesTitleSetting" type="text" />
+                </label>
+                <label class="field">
+                  <span>Titre page planning si manuel</span>
+                  <input id="planningTitleSetting" type="text" />
+                </label>
+              </div>
+              <button class="primary-button" type="submit">Enregistrer les titres</button>
+              <p class="form-message" id="siteSettingsMessage" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Annonces</p>
+                <h2>Message public</h2>
+              </div>
+            </div>
+            <form id="announcementForm">
+              <label class="field">
+                <span>Titre</span>
+                <input id="announcementTitle" type="text" required />
+              </label>
+              <label class="field">
+                <span>Message</span>
+                <textarea id="announcementText" rows="4" required></textarea>
+              </label>
+              <label class="switch-field settings-switch">
+                <input id="announcementActive" type="checkbox" checked />
+                Afficher cette annonce
+              </label>
+              <button class="primary-button" type="submit">Ajouter l'annonce</button>
+              <p class="form-message" id="announcementMessage" role="status"></p>
+            </form>
+            <div class="announcement-list" id="announcementList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Semaine type</p>
+                <h2>Lundi a dimanche</h2>
+              </div>
+              <button class="ghost-button" type="button" id="saveSchedule">Enregistrer</button>
+            </div>
+            <div class="weekly-editor" id="weeklyEditor"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Absences</p>
+                <h2>Jours particuliers</h2>
+              </div>
+            </div>
+            <form class="special-day-form" id="specialDayForm">
+              <div class="two-columns">
+                <label class="field">
+                  <span>Date</span>
+                  <input id="specialDate" type="date" required />
+                </label>
+                <label class="field">
+                  <span>Type</span>
+                  <select id="specialType">
+                    <option value="closed">Absent / ferme</option>
+                    <option value="open">Ouvert avec horaires</option>
+                  </select>
+                </label>
+              </div>
+              <div class="two-columns special-hours" id="specialHours">
+                <label class="field">
+                  <span>Debut</span>
+                  <input id="specialStart" type="time" value="09:00" />
+                </label>
+                <label class="field">
+                  <span>Fin</span>
+                  <input id="specialEnd" type="time" value="12:00" />
+                </label>
+              </div>
+              <div class="field special-services" id="specialServices"></div>
+              <label class="field">
+                <span>Note</span>
+                <input id="specialNote" type="text" placeholder="Ex : vacances, rendez-vous" />
+              </label>
+              <button class="primary-button" type="submit">Ajouter</button>
+            </form>
+            <div class="special-list" id="specialList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Prestations</p>
+                <h2>Modifier les prestations</h2>
+              </div>
+              <div class="button-group">
+                <button class="ghost-button" type="button" id="addService">Ajouter</button>
+                <button class="ghost-button" type="button" id="saveServices">Enregistrer</button>
+              </div>
+            </div>
+            <div class="services-editor" id="servicesEditor"></div>
+          </section>
+
+          <section class="panel reservations-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Clients</p>
+                <h2>Reservations recues</h2>
+              </div>
+              <button class="ghost-button danger" type="button" id="clearPastBookings">Nettoyer</button>
+            </div>
+            <div class="filters-row">
+              <label class="field">
+                <span>Date</span>
+                <input id="adminFilterDate" type="date" />
+              </label>
+              <label class="field">
+                <span>Statut</span>
+                <select id="adminFilterStatus">
+                  <option value="all">Tous</option>
+                  <option value="confirmed">Confirme</option>
+                  <option value="done">Termine</option>
+                  <option value="cancelled">Annule</option>
+                </select>
+              </label>
+            </div>
+            <div class="booking-list" id="bookingList"></div>
+          </section>
+
+          <section class="panel reservations-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Comptes</p>
+                <h2>Clients inscrits</h2>
+              </div>
+            </div>
+            <form id="adminMessageForm" class="admin-message-form">
+              <div class="two-columns">
+                <label class="field">
+                  <span>Destinataire</span>
+                  <select id="adminMessageUser"></select>
+                </label>
+                <label class="field">
+                  <span>Titre du message</span>
+                  <input id="adminMessageTitle" type="text" required />
+                </label>
+              </div>
+              <label class="field">
+                <span>Message</span>
+                <textarea id="adminMessageText" rows="3" required></textarea>
+              </label>
+              <button class="primary-button" type="submit">Envoyer le message</button>
+              <p class="form-message" id="adminMessageStatus" role="status"></p>
+            </form>
+            <div class="user-list" id="adminUsersList"></div>
+          </section>
+
+          <section class="panel reservations-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Aide client</p>
+                <h2>Messages recus</h2>
+              </div>
+            </div>
+            <div class="message-list" id="adminInboxList"></div>
+          </section>
+
+          <section class="panel reservations-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Avis clients</p>
+                <h2>Commentaires et notes</h2>
+              </div>
+            </div>
+            <div class="review-list" id="adminReviewsList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Securite</p>
+                <h2>Mot de passe admin</h2>
+              </div>
+            </div>
+            <form class="password-form" id="passwordForm">
+              <label class="field">
+                <span>Nouveau mot de passe</span>
+                <input id="newAdminPassword" type="password" minlength="4" required />
+              </label>
+              <button class="primary-button" type="submit">Changer</button>
+            </form>
+            <p class="form-message" id="passwordMessage" role="status"></p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

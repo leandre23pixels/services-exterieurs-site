@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Exterieurs - Accueil</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="home">
+    <header class="site-header">
+      <a class="brand-link" href="index.html" aria-label="Accueil">
+        <span class="brand-mark">SE</span>
+        <span data-site-name>Services Exterieurs</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a class="is-active" href="index.html">Accueil</a>
+        <a href="services.html">Services</a>
+        <a href="planning.html">Planning</a>
+        <a href="account.html">Compte</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-media" role="img" aria-label="Pelouse propre et allee entretenue"></div>
+        <div class="hero-content">
+          <p class="eyebrow" id="homeEyebrow">Tonte - Karcher - Rotofil</p>
+          <h1 id="homeTitle">Services Exterieurs</h1>
+          <p id="homeSubtitle">
+            Entretien de jardin, nettoyage haute pression et finitions propres autour de la maison.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-link" href="planning.html">Voir le planning</a>
+            <a class="secondary-link" href="services.html">Voir les services</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="site-announcements" id="publicAnnouncements"></section>
+
+      <section class="section-band">
+        <div class="section-heading">
+          <p class="kicker">Prestations</p>
+          <h2 id="homeServicesTitle">Un exterieur net, sans prise de tete</h2>
+        </div>
+        <div class="service-grid" id="homeServices"></div>
+      </section>
+
+      <section class="split-section">
+        <div>
+          <p class="kicker">Cette semaine</p>
+          <h2 id="homePlanningTitle">Les prochains creneaux visibles en un coup d'oeil</h2>
+          <p class="soft-text">
+            Les clients choisissent un horaire libre. De ton cote, tu peux fermer une journee,
+            modifier les horaires ou bloquer une absence depuis l'espace admin.
+          </p>
+          <a class="primary-link compact" href="planning.html">Reserver un creneau</a>
+        </div>
+        <div class="mini-week" id="homeWeekPreview"></div>
+      </section>
+
+      <section class="section-band">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">Avis clients</p>
+            <h2>Commentaires et notes</h2>
+          </div>
+        </div>
+        <div class="review-grid" id="publicReviews"></div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

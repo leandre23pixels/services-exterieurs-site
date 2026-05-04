@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Exterieurs - Compte</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="account">
+    <header class="site-header">
+      <a class="brand-link" href="index.html" aria-label="Accueil">
+        <span class="brand-mark">SE</span>
+        <span data-site-name>Services Exterieurs</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <a href="services.html">Services</a>
+        <a href="planning.html">Planning</a>
+        <a class="is-active" href="account.html">Compte</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-intro account-intro">
+        <div>
+          <p class="eyebrow">Compte client</p>
+          <h1>Connexion et inscription</h1>
+          <p>Connectez-vous pour reserver un creneau et retrouver vos rendez-vous.</p>
+        </div>
+      </section>
+
+      <section class="account-grid" id="authPanels">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Deja client</p>
+              <h2>Connexion</h2>
+            </div>
+          </div>
+          <form id="accountLoginForm">
+            <label class="field">
+              <span>Email</span>
+              <input id="loginEmail" type="email" autocomplete="email" required />
+            </label>
+            <label class="field">
+              <span>Mot de passe</span>
+              <input id="loginPassword" type="password" autocomplete="current-password" required />
+            </label>
+            <label class="switch-field settings-switch">
+              <input id="rememberLogin" type="checkbox" checked />
+              Rester connecte sur cet appareil
+            </label>
+            <button class="primary-button" type="submit">Se connecter</button>
+            <p class="form-message" id="accountLoginMessage" role="status"></p>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="kicker">Nouveau client</p>
+              <h2>Creer un compte</h2>
+            </div>
+          </div>
+          <form id="accountRegisterForm">
+            <label class="field">
+              <span>Nom complet</span>
+              <input id="registerName" type="text" autocomplete="name" required />
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input id="registerEmail" type="email" autocomplete="email" required />
+            </label>
+            <div class="two-columns">
+              <label class="field">
+                <span>Telephone</span>
+                <input id="registerPhone" type="tel" autocomplete="tel" required />
+              </label>
+              <label class="field">
+                <span>Mot de passe</span>
+                <input id="registerPassword" type="password" autocomplete="new-password" minlength="4" required />
+              </label>
+            </div>
+            <label class="field">
+              <span>Adresse</span>
+              <input id="registerAddress" type="text" autocomplete="street-address" required />
+            </label>
+            <label class="switch-field settings-switch">
+              <input id="rememberRegister" type="checkbox" checked />
+              Rester connecte sur cet appareil
+            </label>
+            <button class="primary-button" type="submit">Creer mon compte</button>
+            <p class="form-message" id="accountRegisterMessage" role="status"></p>
+          </form>
+        </article>
+      </section>
+
+      <section class="account-dashboard" id="accountDashboard" hidden>
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Profil</p>
+                <h2 id="accountTitle">Mon compte</h2>
+              </div>
+              <button class="ghost-button danger" type="button" id="logoutButton">Deconnexion</button>
+            </div>
+            <form id="profileForm">
+              <label class="field">
+                <span>Nom complet</span>
+                <input id="profileName" type="text" autocomplete="name" required />
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input id="profileEmail" type="email" autocomplete="email" required />
+              </label>
+              <div class="two-columns">
+                <label class="field">
+                  <span>Telephone</span>
+                  <input id="profilePhone" type="tel" autocomplete="tel" required />
+                </label>
+                <label class="field">
+                  <span>Nouveau mot de passe</span>
+                  <input id="profilePassword" type="password" autocomplete="new-password" minlength="4" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Adresse</span>
+                <input id="profileAddress" type="text" autocomplete="street-address" required />
+              </label>
+              <button class="primary-button" type="submit">Enregistrer le profil</button>
+              <p class="form-message" id="profileMessage" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Reservations</p>
+                <h2>Mes rendez-vous</h2>
+              </div>
+              <a class="ghost-button" href="planning.html">Reserver</a>
+            </div>
+            <div class="booking-list" id="accountReservations"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Notifications</p>
+                <h2>Annonces recues</h2>
+              </div>
+              <button class="ghost-button" type="button" id="markNotificationsRead">Tout lu</button>
+            </div>
+            <div class="notification-list" id="accountNotifications"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Aide</p>
+                <h2>Message a l'admin</h2>
+              </div>
+            </div>
+            <form id="adminContactForm">
+              <label class="field">
+                <span>Sujet</span>
+                <input id="adminContactSubject" type="text" required />
+              </label>
+              <label class="field">
+                <span>Message</span>
+                <textarea id="adminContactText" rows="4" required></textarea>
+              </label>
+              <button class="primary-button" type="submit">Envoyer a l'admin</button>
+              <p class="form-message" id="adminContactMessage" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">Avis client</p>
+                <h2>Laisser une note</h2>
+              </div>
+            </div>
+            <form id="reviewForm">
+              <label class="field">
+                <span>Note</span>
+                <select id="reviewRating" required>
+                  <option value="5">5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Commentaire</span>
+                <textarea id="reviewComment" rows="4" required></textarea>
+              </label>
+              <button class="primary-button" type="submit">Publier mon avis</button>
+              <p class="form-message" id="reviewMessage" role="status"></p>
+            </form>
+            <div class="review-list compact-list" id="accountReviews"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Exterieurs - Services</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="services">
+    <header class="site-header">
+      <a class="brand-link" href="index.html" aria-label="Accueil">
+        <span class="brand-mark">SE</span>
+        <span data-site-name>Services Exterieurs</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <a class="is-active" href="services.html">Services</a>
+        <a href="planning.html">Planning</a>
+        <a href="account.html">Compte</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-intro services-intro">
+        <div>
+          <p class="eyebrow">Services</p>
+          <h1 id="servicesTitle">Tonte, rotofil et nettoyage Karcher</h1>
+          <p id="servicesSubtitle">
+            Des prestations simples a reserver, avec une duree choisie directement dans le planning.
+          </p>
+        </div>
+      </section>
+
+      <section class="site-announcements" id="publicAnnouncements"></section>
+
+      <section class="section-band">
+        <div class="service-grid large" id="servicesCatalog"></div>
+      </section>
+
+      <section class="section-band">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">Avis clients</p>
+            <h2>Notes et commentaires</h2>
+          </div>
+        </div>
+        <div class="review-grid" id="publicReviews"></div>
+      </section>
+
+      <section class="process-strip">
+        <article>
+          <span>1</span>
+          <h3>Choix du service</h3>
+          <p>Le client choisit la prestation qui correspond a son besoin.</p>
+        </article>
+        <article>
+          <span>2</span>
+          <h3>Reservation</h3>
+          <p>Le planning affiche seulement les creneaux encore disponibles.</p>
+        </article>
+        <article>
+          <span>3</span>
+          <h3>Validation</h3>
+          <p>La reservation arrive dans l'espace admin avec les coordonnees du client.</p>
+        </article>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
