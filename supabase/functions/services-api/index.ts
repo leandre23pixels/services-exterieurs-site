@@ -14,6 +14,15 @@ const corsHeaders = {
 
 const BOOKING_BLOCK_MINUTES = 60;
 const BOOKING_BUFFER_MINUTES = 120;
+const SERVICE_COUNTRY = "France";
+const SERVICE_DEPARTMENT = "Haute-Garonne";
+const SERVICE_REGION = "Occitanie";
+const SERVICE_CITIES = [
+  { name: "Saint-Loup-Cammas", postalCode: "31140" },
+  { name: "Saint-Genies-Bellevue", postalCode: "31180" },
+  { name: "Montberon", postalCode: "31140" },
+  { name: "Pechbonnieu", postalCode: "31140" },
+];
 
 Deno.serve(async (request: Request) => {
   try {
@@ -83,6 +92,8 @@ Deno.serve(async (request: Request) => {
 
       if (!email || !String(payload.name || "").trim()) return json({ error: "Nom et email obligatoires." }, 400);
       if (password.length < 4) return json({ error: "Mot de passe trop court." }, 400);
+      const serviceArea = normalizeServiceCity(payload.city);
+      if (!serviceArea) return json({ error: "Cette ville n'est pas dans la zone desservie." }, 400);
       if ((state.users || []).some((user) => user.email === email)) {
         return json({ error: "Un compte existe deja avec cet email." }, 409);
       }
@@ -93,6 +104,7 @@ Deno.serve(async (request: Request) => {
         email,
         phone: String(payload.phone || "").trim(),
         address: String(payload.address || "").trim(),
+        ...getServiceAreaPayload(serviceArea),
         passwordHash: await hashSecret(password),
         createdAt: new Date().toISOString(),
       };
@@ -114,6 +126,8 @@ Deno.serve(async (request: Request) => {
       const payload = await readJson(request);
       const email = normalizeEmail(payload.email);
       if (!email || !String(payload.name || "").trim()) return json({ error: "Nom et email obligatoires." }, 400);
+      const serviceArea = normalizeServiceCity(payload.city);
+      if (!serviceArea) return json({ error: "Cette ville n'est pas dans la zone desservie." }, 400);
       if ((state.users || []).some((item) => item.id !== user.id && item.email === email)) {
         return json({ error: "Cet email est deja utilise." }, 409);
       }
@@ -122,6 +136,7 @@ Deno.serve(async (request: Request) => {
       user.email = email;
       user.phone = String(payload.phone || "").trim();
       user.address = String(payload.address || "").trim();
+      Object.assign(user, getServiceAreaPayload(serviceArea));
       if (payload.password) {
         const password = String(payload.password);
         if (password.length < 4) return json({ error: "Minimum 4 caracteres pour le mot de passe." }, 400);
@@ -199,7 +214,16 @@ Deno.serve(async (request: Request) => {
       if (!userSession?.userId) return json({ error: "Connecte-toi a nouveau." }, 401);
 
       const booking = await readJson(request) as Booking;
+      const user = (state.users || []).find((item) => item.id === userSession.userId);
+      if (!user) return json({ error: "Compte introuvable." }, 404);
+      const serviceArea = normalizeServiceCity(user.city);
+      if (!serviceArea) return json({ error: "Ajoute une ville desservie dans ton compte avant de reserver." }, 400);
+
       booking.userId = userSession.userId;
+      booking.name = user.name;
+      booking.phone = user.phone || "";
+      booking.address = user.address || "";
+      Object.assign(booking, getServiceAreaPayload(serviceArea));
 
       if (!isValidBooking(booking)) return json({ error: "Reservation invalide." }, 400);
       if (hasBookingConflict(state.bookings || [], booking.date, booking.start, booking.end)) {
@@ -251,6 +275,11 @@ type User = {
   email: string;
   phone?: string;
   address?: string;
+  city?: string;
+  postalCode?: string;
+  department?: string;
+  region?: string;
+  country?: string;
   password?: string;
   passwordHash?: string;
   createdAt?: string;
@@ -375,6 +404,11 @@ function sanitizeUser(user: User, full = false) {
       email: user.email,
       phone: user.phone || "",
       address: user.address || "",
+      city: user.city || "",
+      postalCode: user.postalCode || "",
+      department: user.department || "",
+      region: user.region || "",
+      country: user.country || "",
       createdAt: user.createdAt,
     };
   }
@@ -491,6 +525,29 @@ async function hashSecret(value: string) {
 
 function normalizeEmail(value: unknown) {
   return String(value || "").trim().toLowerCase();
+}
+
+function normalizeSearch(value: unknown) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeServiceCity(value: unknown) {
+  const normalized = normalizeSearch(value);
+  return SERVICE_CITIES.find((city) => normalizeSearch(city.name) === normalized) || null;
+}
+
+function getServiceAreaPayload(city: { name: string; postalCode: string }) {
+  return {
+    city: city.name,
+    postalCode: city.postalCode,
+    department: SERVICE_DEPARTMENT,
+    region: SERVICE_REGION,
+    country: SERVICE_COUNTRY,
+  };
 }
 
 function isValidBooking(booking: Booking) {

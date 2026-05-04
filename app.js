@@ -10,6 +10,15 @@ const API_BASE_URL = (window.SERVICES_API_BASE_URL || "").replace(/\/$/, "");
 const API_STATE_URL = makeApiUrl("/api/state");
 const BOOKING_BLOCK_MINUTES = 60;
 const BOOKING_BUFFER_MINUTES = 120;
+const SERVICE_COUNTRY = "France";
+const SERVICE_DEPARTMENT = "Haute-Garonne";
+const SERVICE_REGION = "Occitanie";
+const SERVICE_CITIES = [
+  { name: "Saint-Loup-Cammas", postalCode: "31140" },
+  { name: "Saint-Genies-Bellevue", postalCode: "31180" },
+  { name: "Montberon", postalCode: "31140" },
+  { name: "Pechbonnieu", postalCode: "31140" },
+];
 const dayOrder = [1, 2, 3, 4, 5, 6, 0];
 const dayNames = {
   0: "Dimanche",
@@ -174,6 +183,7 @@ const elements = {
   registerPhone: $("#registerPhone"),
   registerPassword: $("#registerPassword"),
   registerAddress: $("#registerAddress"),
+  registerCity: $("#registerCity"),
   rememberRegister: $("#rememberRegister"),
   logoutButton: $("#logoutButton"),
   profileForm: $("#profileForm"),
@@ -182,6 +192,7 @@ const elements = {
   profilePhone: $("#profilePhone"),
   profilePassword: $("#profilePassword"),
   profileAddress: $("#profileAddress"),
+  profileCity: $("#profileCity"),
   profileMessage: $("#profileMessage"),
   accountTitle: $("#accountTitle"),
   accountReservations: $("#accountReservations"),
@@ -241,6 +252,7 @@ async function init() {
   state = await loadState();
   currentUserId = loadCurrentUserId();
   bindEvents();
+  populateCitySelects();
   applySiteSettings();
   renderSharedContent();
   renderHelpAssistant();
@@ -341,6 +353,20 @@ function applySiteSettings() {
     admin: "Admin",
   };
   document.title = `${texts.siteName} - ${pageLabels[page] || "Site"}`;
+}
+
+function populateCitySelects() {
+  [elements.registerCity, elements.profileCity].forEach((select) => {
+    if (!select) return;
+    const currentValue = select.value;
+    select.innerHTML = [
+      `<option value="">Choisir une ville</option>`,
+      ...SERVICE_CITIES.map((city) => (
+        `<option value="${escapeAttribute(city.name)}">${escapeHtml(city.name)} - ${city.postalCode}</option>`
+      )),
+    ].join("");
+    select.value = SERVICE_CITIES.some((city) => city.name === currentValue) ? currentValue : "";
+  });
 }
 
 function getSiteTexts() {
@@ -959,6 +985,12 @@ async function handleBookingSubmit(event) {
     return;
   }
 
+  const serviceArea = normalizeServiceCity(currentUser.city);
+  if (!serviceArea) {
+    setMessage(elements.bookingMessage, "Ajoute une ville desservie dans ton compte avant de reserver.", true);
+    return;
+  }
+
   const selection = getSelectedRange();
   if (!selection) {
     setMessage(elements.bookingMessage, "Choisis un creneau dans le planning.", true);
@@ -1004,6 +1036,11 @@ async function handleBookingSubmit(event) {
     name: currentUser.name,
     phone: currentUser.phone,
     address: currentUser.address,
+    city: serviceArea.name,
+    postalCode: serviceArea.postalCode,
+    department: SERVICE_DEPARTMENT,
+    region: SERVICE_REGION,
+    country: SERVICE_COUNTRY,
     note: elements.customerNote.value.trim(),
     status: "confirmed",
     createdAt: new Date().toISOString(),
@@ -1247,6 +1284,7 @@ function renderAdminUsersList() {
             </div>
             <span class="badge">${unreadCount} non lu${unreadCount > 1 ? "s" : ""}</span>
           </header>
+          <p>${escapeHtml(formatUserLocation(user))}</p>
           <p>${escapeHtml(user.phone || "Telephone non renseigne")} - ${escapeHtml(user.address || "Adresse non renseignee")}</p>
           <div class="user-meta">
             <span class="pill">${bookingCount} reservation${bookingCount > 1 ? "s" : ""}</span>
@@ -1276,10 +1314,42 @@ function userMatchesAdminSearch(user, query) {
     user.email,
     user.phone,
     user.address,
+    user.city,
+    user.postalCode,
+    user.department,
+    user.region,
+    user.country,
     formatDateLong(toDateInput(new Date(user.createdAt || Date.now()))),
   ].map(normalizeSearch).join(" ");
 
   return searchable.includes(query);
+}
+
+function getServiceAreaPayload(city) {
+  return {
+    city: city.name,
+    postalCode: city.postalCode,
+    department: SERVICE_DEPARTMENT,
+    region: SERVICE_REGION,
+    country: SERVICE_COUNTRY,
+  };
+}
+
+function normalizeServiceCity(value) {
+  const normalized = normalizeSearch(value);
+  return SERVICE_CITIES.find((city) => normalizeSearch(city.name) === normalized) || null;
+}
+
+function formatUserLocation(user) {
+  const city = normalizeServiceCity(user.city);
+  if (!city) return "Ville desservie non renseignee";
+  return `${city.name} ${city.postalCode} - ${SERVICE_DEPARTMENT}, ${SERVICE_REGION}, ${SERVICE_COUNTRY}`;
+}
+
+function formatBookingLocation(booking) {
+  const city = normalizeServiceCity(booking.city);
+  if (!city) return "Ville non renseignee";
+  return `${city.name} ${booking.postalCode || city.postalCode} - ${booking.department || SERVICE_DEPARTMENT}, ${booking.region || SERVICE_REGION}, ${booking.country || SERVICE_COUNTRY}`;
 }
 
 function renderAdminInbox() {
@@ -1757,6 +1827,7 @@ function renderBookingList() {
             <span class="badge ${booking.status}">${statusLabel(booking.status)}</span>
           </header>
           <p>${escapeHtml(booking.phone)} - ${escapeHtml(booking.address)}</p>
+          <p>${escapeHtml(formatBookingLocation(booking))}</p>
           ${account ? `<p>Compte : ${escapeHtml(account.email)}</p>` : `<p>Compte : reservation sans compte</p>`}
           ${booking.note ? `<p>${escapeHtml(booking.note)}</p>` : ""}
           <div class="booking-actions">
@@ -1898,8 +1969,17 @@ async function handleAccountRegister(event) {
     email,
     phone: elements.registerPhone.value.trim(),
     address: elements.registerAddress.value.trim(),
+    city: elements.registerCity.value,
     password,
   };
+
+  const serviceArea = normalizeServiceCity(userPayload.city);
+  if (!serviceArea) {
+    setMessage(elements.accountRegisterMessage, "Choisis une ville desservie.", true);
+    return;
+  }
+
+  Object.assign(userPayload, getServiceAreaPayload(serviceArea));
 
   if (canUseServerStorage()) {
     try {
@@ -1936,6 +2016,11 @@ async function handleAccountRegister(event) {
     email: userPayload.email,
     phone: userPayload.phone,
     address: userPayload.address,
+    city: userPayload.city,
+    postalCode: userPayload.postalCode,
+    department: userPayload.department,
+    region: userPayload.region,
+    country: userPayload.country,
     password,
     createdAt: new Date().toISOString(),
   };
@@ -1974,8 +2059,17 @@ async function handleProfileUpdate(event) {
     email: nextEmail,
     phone: elements.profilePhone.value.trim(),
     address: elements.profileAddress.value.trim(),
+    city: elements.profileCity.value,
     password: nextPassword || undefined,
   };
+
+  const serviceArea = normalizeServiceCity(profilePayload.city);
+  if (!serviceArea) {
+    setMessage(elements.profileMessage, "Choisis une ville desservie.", true);
+    return;
+  }
+
+  Object.assign(profilePayload, getServiceAreaPayload(serviceArea));
 
   if (canUseServerStorage() && getUserToken()) {
     try {
@@ -2014,6 +2108,11 @@ async function handleProfileUpdate(event) {
   user.email = profilePayload.email;
   user.phone = profilePayload.phone;
   user.address = profilePayload.address;
+  user.city = profilePayload.city;
+  user.postalCode = profilePayload.postalCode;
+  user.department = profilePayload.department;
+  user.region = profilePayload.region;
+  user.country = profilePayload.country;
 
   if (nextPassword) {
     user.password = nextPassword;
@@ -2096,6 +2195,7 @@ function renderAccountPage() {
   elements.profileEmail.value = user.email || "";
   elements.profilePhone.value = user.phone || "";
   elements.profileAddress.value = user.address || "";
+  elements.profileCity.value = normalizeServiceCity(user.city)?.name || "";
   renderAccountReservations(user);
   renderAccountNotifications(user);
   renderAccountReviews(user);

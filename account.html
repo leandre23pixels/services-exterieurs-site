@@ -92,6 +92,10 @@
               <span>Adresse</span>
               <input id="registerAddress" type="text" autocomplete="street-address" required />
             </label>
+            <label class="field">
+              <span>Ville desservie</span>
+              <select id="registerCity" autocomplete="address-level2" required></select>
+            </label>
             <label class="switch-field settings-switch">
               <input id="rememberRegister" type="checkbox" checked />
               Rester connecte sur cet appareil
@@ -134,6 +138,10 @@
               <label class="field">
                 <span>Adresse</span>
                 <input id="profileAddress" type="text" autocomplete="street-address" required />
+              </label>
+              <label class="field">
+                <span>Ville desservie</span>
+                <select id="profileCity" autocomplete="address-level2" required></select>
               </label>
               <button class="primary-button" type="submit">Enregistrer le profil</button>
               <p class="form-message" id="profileMessage" role="status"></p>
