@@ -10,6 +10,8 @@ const API_BASE_URL = (window.SERVICES_API_BASE_URL || "").replace(/\/$/, "");
 const API_STATE_URL = makeApiUrl("/api/state");
 const BOOKING_BLOCK_MINUTES = 60;
 const BOOKING_BUFFER_MINUTES = 120;
+const DEFAULT_HOURLY_PRICE = 15;
+const DEFAULT_CURRENCY = "EUR";
 const SERVICE_COUNTRY = "France";
 const SERVICE_DEPARTMENT = "Haute-Garonne";
 const SERVICE_REGION = "Occitanie";
@@ -38,7 +40,9 @@ const defaultState = {
       name: "Tonte de pelouse",
       shortName: "Tondeuse",
       duration: 60,
-      price: "20 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 1,
       active: true,
       available: true,
@@ -49,7 +53,9 @@ const defaultState = {
       name: "Rotofil / bordures",
       shortName: "Rotofil",
       duration: 45,
-      price: "15 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 2,
       active: true,
       available: true,
@@ -60,7 +66,9 @@ const defaultState = {
       name: "Nettoyage Karcher",
       shortName: "Karcher",
       duration: 90,
-      price: "30 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 3,
       active: true,
       available: true,
@@ -71,7 +79,9 @@ const defaultState = {
       name: "Tonte + finitions",
       shortName: "Tondeuse + finitions",
       duration: 120,
-      price: "40 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 4,
       active: true,
       available: true,
@@ -565,7 +575,7 @@ function getHelpServicesAnswer() {
   const list = services
     .map((service) => {
       const status = service.available === false ? "indisponible pour reservation" : "reservable";
-      return `${service.name} (${service.price || "sur devis"}, ${status})`;
+      return `${service.name} (${formatHourlyPrice(service)}, ${status})`;
     })
     .join(", ");
 
@@ -638,7 +648,7 @@ function renderServiceCards(container, services) {
         </div>
         <div class="service-meta">
           <span class="pill">Duree choisie au planning</span>
-          <span class="pill price">${escapeHtml(service.price || "Sur devis")}</span>
+          <span class="pill price">${escapeHtml(formatHourlyPrice(service))}</span>
           <span class="pill ${service.available === false ? "unavailable" : ""}">${service.available === false ? "Indisponible" : "Reservable"}</span>
         </div>
       </article>
@@ -894,10 +904,13 @@ function renderSelectedSlot() {
   }
 
   const service = getServiceById(selection.serviceId);
-  const duration = formatDuration(timeToMinutes(selection.end) - timeToMinutes(selection.start));
+  const durationMinutes = getSelectionDuration(selection);
+  const duration = formatDuration(durationMinutes);
+  const price = calculateBookingPrice(service, durationMinutes);
   elements.selectedSlotCard.innerHTML = `
     <strong>${formatDateLong(selection.date)}</strong>
     <span>${selection.start} - ${selection.end} - ${escapeHtml(service?.name || "Service")} - ${duration}</span>
+    <span>${escapeHtml(formatBookingPriceSummary(service, durationMinutes, price.total))}</span>
   `;
 }
 
@@ -1033,6 +1046,7 @@ async function handleBookingSubmit(event) {
     start: selection.start,
     end: selection.end,
     blocks: selection.blocks,
+    durationMinutes: getSelectionDuration(selection),
     name: currentUser.name,
     phone: currentUser.phone,
     address: currentUser.address,
@@ -1041,6 +1055,10 @@ async function handleBookingSubmit(event) {
     department: SERVICE_DEPARTMENT,
     region: SERVICE_REGION,
     country: SERVICE_COUNTRY,
+    hourlyPrice: getHourlyPrice(latestService),
+    currency: getServiceCurrency(latestService),
+    totalPrice: calculateBookingPrice(latestService, getSelectionDuration(selection)).total,
+    priceLabel: formatBookingPriceSummary(latestService, getSelectionDuration(selection)),
     note: elements.customerNote.value.trim(),
     status: "confirmed",
     createdAt: new Date().toISOString(),
@@ -1709,8 +1727,8 @@ function renderServicesEditor() {
           <input data-field="shortName" value="${escapeAttribute(getServiceShortName(service))}" />
         </label>
         <label class="field">
-          <span>Prix</span>
-          <input data-field="price" value="${escapeAttribute(service.price || "")}" />
+          <span>Prix par heure</span>
+          <input data-field="hourlyPrice" type="number" min="0" step="0.5" value="${getHourlyPrice(service)}" />
         </label>
         <label class="switch-field">
           <input type="checkbox" data-field="active" ${service.active === false ? "" : "checked"} />
@@ -1764,7 +1782,9 @@ function addService() {
     id: `service-${Date.now()}`,
     name: "Nouveau service",
     shortName: "Nouveau",
-    price: "Sur devis",
+    hourlyPrice: DEFAULT_HOURLY_PRICE,
+    currency: DEFAULT_CURRENCY,
+    price: formatHourlyPrice({ hourlyPrice: DEFAULT_HOURLY_PRICE, currency: DEFAULT_CURRENCY }),
     order: getNextServiceOrder(),
     active: true,
     available: true,
@@ -1782,13 +1802,15 @@ function saveServices() {
     const order = Number(row.querySelector('[data-field="order"]').value) || nextServices.length + 1;
     const name = row.querySelector('[data-field="name"]').value.trim();
     const shortName = row.querySelector('[data-field="shortName"]').value.trim();
-    const price = row.querySelector('[data-field="price"]').value.trim();
+    const hourlyPrice = normalizeHourlyPrice(row.querySelector('[data-field="hourlyPrice"]').value);
+    const currency = DEFAULT_CURRENCY;
+    const price = formatHourlyPrice({ hourlyPrice, currency });
     const description = row.querySelector('[data-field="description"]').value.trim();
     const active = row.querySelector('[data-field="active"]').checked;
     const available = row.querySelector('[data-field="available"]').checked;
 
     if (name) {
-      nextServices.push({ id, name, shortName, order, price, description, active, available });
+      nextServices.push({ id, name, shortName, order, hourlyPrice, currency, price, description, active, available });
     }
   });
 
@@ -1817,6 +1839,7 @@ function renderBookingList() {
     .map((booking) => {
       const service = getServiceById(booking.serviceId);
       const account = getUserById(booking.userId);
+      const price = getBookingPriceInfo(booking, service);
       return `
         <article class="booking-card">
           <header>
@@ -1828,6 +1851,7 @@ function renderBookingList() {
           </header>
           <p>${escapeHtml(booking.phone)} - ${escapeHtml(booking.address)}</p>
           <p>${escapeHtml(formatBookingLocation(booking))}</p>
+          <p>${escapeHtml(price.label)}</p>
           ${account ? `<p>Compte : ${escapeHtml(account.email)}</p>` : `<p>Compte : reservation sans compte</p>`}
           ${booking.note ? `<p>${escapeHtml(booking.note)}</p>` : ""}
           <div class="booking-actions">
@@ -2217,6 +2241,7 @@ function renderAccountReservations(user) {
     .map((booking) => {
       const service = getServiceById(booking.serviceId);
       const cancellation = getCancellationInfo(booking);
+      const price = getBookingPriceInfo(booking, service);
       return `
         <article class="booking-card">
           <header>
@@ -2226,6 +2251,7 @@ function renderAccountReservations(user) {
             </div>
             <span class="badge ${booking.status}">${statusLabel(booking.status)}</span>
           </header>
+          <p>${escapeHtml(price.label)}</p>
           ${booking.note ? `<p>${escapeHtml(booking.note)}</p>` : ""}
           ${cancellation.message ? `<p>${escapeHtml(cancellation.message)}</p>` : ""}
           ${cancellation.canCancel ? `<button class="small-button danger" type="button" data-cancel-user-booking="${booking.id}">Annuler ma reservation</button>` : ""}
@@ -2843,6 +2869,72 @@ function formatDuration(minutes) {
   return `${remainingMinutes} min`;
 }
 
+function getSelectionDuration(selection) {
+  if (!selection) return 0;
+  return timeToMinutes(selection.end) - timeToMinutes(selection.start);
+}
+
+function normalizeHourlyPrice(value) {
+  const amount = Number(String(value).replace(",", "."));
+  if (!Number.isFinite(amount) || amount < 0) return DEFAULT_HOURLY_PRICE;
+  return Math.round(amount * 100) / 100;
+}
+
+function getHourlyPrice(service) {
+  if (!service) return DEFAULT_HOURLY_PRICE;
+  if (service.hourlyPrice !== undefined && service.hourlyPrice !== null && service.hourlyPrice !== "") {
+    return normalizeHourlyPrice(service.hourlyPrice);
+  }
+
+  const match = String(service.price || "").replace(",", ".").match(/\d+(\.\d+)?/);
+  return match ? normalizeHourlyPrice(match[0]) : DEFAULT_HOURLY_PRICE;
+}
+
+function getServiceCurrency(service) {
+  return service?.currency || DEFAULT_CURRENCY;
+}
+
+function calculateBookingPrice(service, durationMinutes) {
+  const hourlyPrice = getHourlyPrice(service);
+  const total = Math.round((hourlyPrice * Math.max(0, Number(durationMinutes) || 0) / 60) * 100) / 100;
+  return {
+    hourlyPrice,
+    total,
+    currency: getServiceCurrency(service),
+  };
+}
+
+function formatMoney(amount, currency = DEFAULT_CURRENCY) {
+  return `${formatNumber(amount)} ${currency}`;
+}
+
+function formatNumber(value) {
+  const amount = Number(value) || 0;
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function formatHourlyPrice(service) {
+  return `${formatMoney(getHourlyPrice(service), getServiceCurrency(service))} / h`;
+}
+
+function formatBookingPriceSummary(service, durationMinutes, knownTotal = null) {
+  const price = calculateBookingPrice(service, durationMinutes);
+  const total = knownTotal ?? price.total;
+  return `${formatDuration(durationMinutes)} x ${formatHourlyPrice(service)} = ${formatMoney(total, price.currency)}`;
+}
+
+function getBookingPriceInfo(booking, service) {
+  const durationMinutes = Number(booking.durationMinutes) || (timeToMinutes(booking.end) - timeToMinutes(booking.start));
+  const currency = booking.currency || getServiceCurrency(service);
+  const total = booking.totalPrice !== undefined ? Number(booking.totalPrice) : calculateBookingPrice(service, durationMinutes).total;
+  return {
+    durationMinutes,
+    total,
+    currency,
+    label: booking.priceLabel || formatBookingPriceSummary({ ...(service || {}), currency, hourlyPrice: booking.hourlyPrice ?? getHourlyPrice(service) }, durationMinutes, total),
+  };
+}
+
 function setMessage(element, message, isError = false) {
   if (!element) return;
   element.textContent = message;
@@ -2895,15 +2987,21 @@ function mergeState(base, saved) {
   merged.services = merged.services.map((service, index) => {
     const normalized = {
       description: "",
-      price: "Sur devis",
+      hourlyPrice: DEFAULT_HOURLY_PRICE,
+      currency: DEFAULT_CURRENCY,
       order: index + 1,
       active: true,
       available: true,
       ...service,
     };
+    const hourlyPrice = getHourlyPrice(normalized);
+    const currency = getServiceCurrency(normalized);
 
     return {
       ...normalized,
+      hourlyPrice,
+      currency,
+      price: formatHourlyPrice({ hourlyPrice, currency }),
       shortName: normalized.shortName || shortServiceName(normalized.name || ""),
     };
   });

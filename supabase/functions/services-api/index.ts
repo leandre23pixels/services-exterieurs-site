@@ -14,6 +14,8 @@ const corsHeaders = {
 
 const BOOKING_BLOCK_MINUTES = 60;
 const BOOKING_BUFFER_MINUTES = 120;
+const DEFAULT_HOURLY_PRICE = 15;
+const DEFAULT_CURRENCY = "EUR";
 const SERVICE_COUNTRY = "France";
 const SERVICE_DEPARTMENT = "Haute-Garonne";
 const SERVICE_REGION = "Occitanie";
@@ -218,6 +220,8 @@ Deno.serve(async (request: Request) => {
       if (!user) return json({ error: "Compte introuvable." }, 404);
       const serviceArea = normalizeServiceCity(user.city);
       if (!serviceArea) return json({ error: "Ajoute une ville desservie dans ton compte avant de reserver." }, 400);
+      const service = (state.services || []).find((item) => item.id === booking.serviceId);
+      if (!service) return json({ error: "Service indisponible." }, 400);
 
       booking.userId = userSession.userId;
       booking.name = user.name;
@@ -230,6 +234,7 @@ Deno.serve(async (request: Request) => {
         return json({ error: "Ce creneau est deja reserve ou trop proche d'une autre reservation." }, 409);
       }
 
+      applyBookingPrice(booking, service);
       state.bookings = [...(state.bookings || []), booking];
       await setState(state);
       return json({ ok: true, state: sanitizeState(state, { userId: userSession.userId }) });
@@ -286,6 +291,14 @@ type User = {
   [key: string]: unknown;
 };
 
+type Service = {
+  id: string;
+  hourlyPrice?: number | string;
+  currency?: string;
+  price?: string;
+  [key: string]: unknown;
+};
+
 type Session = {
   token: string;
   userId?: string;
@@ -297,6 +310,7 @@ type SiteState = {
   adminPassword?: string;
   adminPasswordHash?: string;
   users?: User[];
+  services?: Service[];
   bookings?: Booking[];
   notifications?: Array<Record<string, unknown>>;
   adminMessages?: Array<Record<string, unknown>>;
@@ -346,6 +360,7 @@ function normalizeState(state: SiteState): SiteState {
   return {
     ...state,
     users: Array.isArray(state.users) ? state.users : [],
+    services: Array.isArray(state.services) ? state.services : [],
     bookings: Array.isArray(state.bookings) ? state.bookings : [],
     notifications: Array.isArray(state.notifications) ? state.notifications : [],
     adminMessages: Array.isArray(state.adminMessages) ? state.adminMessages : [],
@@ -429,6 +444,11 @@ function sanitizeBooking(booking: Booking) {
     end: booking.end,
     blocks: booking.blocks || [],
     status: booking.status || "confirmed",
+    durationMinutes: booking.durationMinutes,
+    hourlyPrice: booking.hourlyPrice,
+    currency: booking.currency,
+    totalPrice: booking.totalPrice,
+    priceLabel: booking.priceLabel,
     createdAt: booking.createdAt,
   };
 }
@@ -548,6 +568,53 @@ function getServiceAreaPayload(city: { name: string; postalCode: string }) {
     region: SERVICE_REGION,
     country: SERVICE_COUNTRY,
   };
+}
+
+function applyBookingPrice(booking: Booking, service: Service) {
+  const durationMinutes = timeToMinutes(booking.end) - timeToMinutes(booking.start);
+  const hourlyPrice = getHourlyPrice(service);
+  const currency = service?.currency || DEFAULT_CURRENCY;
+  const totalPrice = Math.round((hourlyPrice * durationMinutes / 60) * 100) / 100;
+
+  booking.durationMinutes = durationMinutes;
+  booking.hourlyPrice = hourlyPrice;
+  booking.currency = currency;
+  booking.totalPrice = totalPrice;
+  booking.priceLabel = `${formatDuration(durationMinutes)} x ${formatMoney(hourlyPrice, currency)} / h = ${formatMoney(totalPrice, currency)}`;
+}
+
+function getHourlyPrice(service: Service) {
+  if (service?.hourlyPrice !== undefined && service.hourlyPrice !== null && service.hourlyPrice !== "") {
+    return normalizeHourlyPrice(service.hourlyPrice);
+  }
+
+  const match = String(service?.price || "").replace(",", ".").match(/\d+(\.\d+)?/);
+  return match ? normalizeHourlyPrice(match[0]) : DEFAULT_HOURLY_PRICE;
+}
+
+function normalizeHourlyPrice(value: unknown) {
+  const amount = Number(String(value).replace(",", "."));
+  if (!Number.isFinite(amount) || amount < 0) return DEFAULT_HOURLY_PRICE;
+  return Math.round(amount * 100) / 100;
+}
+
+function formatMoney(amount: number, currency = DEFAULT_CURRENCY) {
+  return `${formatNumber(amount)} ${currency}`;
+}
+
+function formatNumber(value: number) {
+  const amount = Number(value) || 0;
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function formatDuration(minutes: number) {
+  const total = Number(minutes) || 0;
+  const hours = Math.floor(total / 60);
+  const remainingMinutes = total % 60;
+
+  if (hours && remainingMinutes) return `${hours}h${String(remainingMinutes).padStart(2, "0")}`;
+  if (hours) return `${hours}h`;
+  return `${remainingMinutes} min`;
 }
 
 function isValidBooking(booking: Booking) {

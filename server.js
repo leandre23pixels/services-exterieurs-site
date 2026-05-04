@@ -9,6 +9,8 @@ const DATA_DIR = path.join(ROOT_DIR, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
 const BOOKING_BLOCK_MINUTES = 60;
 const BOOKING_BUFFER_MINUTES = 120;
+const DEFAULT_HOURLY_PRICE = 15;
+const DEFAULT_CURRENCY = "EUR";
 let stateWriteQueue = Promise.resolve();
 
 const defaultState = {
@@ -19,7 +21,9 @@ const defaultState = {
       name: "Tonte de pelouse",
       shortName: "Tondeuse",
       duration: 60,
-      price: "20 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 1,
       active: true,
       available: true,
@@ -30,7 +34,9 @@ const defaultState = {
       name: "Rotofil / bordures",
       shortName: "Rotofil",
       duration: 45,
-      price: "15 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 2,
       active: true,
       available: true,
@@ -41,7 +47,9 @@ const defaultState = {
       name: "Nettoyage Karcher",
       shortName: "Karcher",
       duration: 90,
-      price: "30 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 3,
       active: true,
       available: true,
@@ -52,7 +60,9 @@ const defaultState = {
       name: "Tonte + finitions",
       shortName: "Tondeuse + finitions",
       duration: 120,
-      price: "40 EUR+",
+      hourlyPrice: 15,
+      currency: "EUR",
+      price: "15 EUR / h",
       order: 4,
       active: true,
       available: true,
@@ -221,10 +231,16 @@ async function handleApi(request, response) {
         return { statusCode: 400, body: { error: "Reservation invalide." } };
       }
 
+      const service = (state.services || []).find((item) => item.id === booking.serviceId);
+      if (!service) {
+        return { statusCode: 400, body: { error: "Service indisponible." } };
+      }
+
       if (hasBookingConflict(state.bookings || [], booking.date, booking.start, booking.end)) {
         return { statusCode: 409, body: { error: "Ce creneau est deja reserve ou trop proche d'une autre reservation." } };
       }
 
+      applyBookingPrice(booking, service);
       state.bookings = [...(state.bookings || []), booking];
       await writeState(state);
       return { statusCode: 200, body: { ok: true, state } };
@@ -318,6 +334,53 @@ function timeToMinutes(value) {
 
 function canClientCancelBooking(booking) {
   return booking.status === "confirmed";
+}
+
+function applyBookingPrice(booking, service) {
+  const durationMinutes = timeToMinutes(booking.end) - timeToMinutes(booking.start);
+  const hourlyPrice = getHourlyPrice(service);
+  const currency = service?.currency || DEFAULT_CURRENCY;
+  const totalPrice = Math.round((hourlyPrice * durationMinutes / 60) * 100) / 100;
+
+  booking.durationMinutes = durationMinutes;
+  booking.hourlyPrice = hourlyPrice;
+  booking.currency = currency;
+  booking.totalPrice = totalPrice;
+  booking.priceLabel = `${formatDuration(durationMinutes)} x ${formatMoney(hourlyPrice, currency)} / h = ${formatMoney(totalPrice, currency)}`;
+}
+
+function getHourlyPrice(service) {
+  if (service?.hourlyPrice !== undefined && service.hourlyPrice !== null && service.hourlyPrice !== "") {
+    return normalizeHourlyPrice(service.hourlyPrice);
+  }
+
+  const match = String(service?.price || "").replace(",", ".").match(/\d+(\.\d+)?/);
+  return match ? normalizeHourlyPrice(match[0]) : DEFAULT_HOURLY_PRICE;
+}
+
+function normalizeHourlyPrice(value) {
+  const amount = Number(String(value).replace(",", "."));
+  if (!Number.isFinite(amount) || amount < 0) return DEFAULT_HOURLY_PRICE;
+  return Math.round(amount * 100) / 100;
+}
+
+function formatMoney(amount, currency = DEFAULT_CURRENCY) {
+  return `${formatNumber(amount)} ${currency}`;
+}
+
+function formatNumber(value) {
+  const amount = Number(value) || 0;
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function formatDuration(minutes) {
+  const total = Number(minutes) || 0;
+  const hours = Math.floor(total / 60);
+  const remainingMinutes = total % 60;
+
+  if (hours && remainingMinutes) return `${hours}h${String(remainingMinutes).padStart(2, "0")}`;
+  if (hours) return `${hours}h`;
+  return `${remainingMinutes} min`;
 }
 
 function getBookingStartDate(booking) {
